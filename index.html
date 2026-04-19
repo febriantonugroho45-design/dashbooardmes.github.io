@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PPIC Live MES System</title>
+  
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+  <style>
+    /* ==========================================
+       TEMA HIJAU PUTIH (LIGHT MODE)
+       ========================================== */
+    body { background-color: #f4f7f6; color: #333333; padding-bottom: 70px; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; }
+    
+    /* PERBAIKAN KONTRAS WARNA KUNING */
+    .text-warning { color: #d97706 !important; } /* Kuning-Oranye gelap agar jelas di background putih */
+
+    /* Top Header Bar */
+    .top-bar { background: linear-gradient(to right, #10b981, #059669); color: white; padding: 15px 20px; display: flex; align-items: center; box-shadow: 0 4px 10px rgba(0,0,0,0.1); margin-bottom: 20px;}
+    .top-bar svg { fill: white; stroke: white; margin-right: 15px; }
+    .top-bar h4 { margin: 0; font-weight: bold; letter-spacing: 1px; font-size: 1.2rem;}
+
+    .bottom-nav { display: none; position: fixed; bottom: 0; left: 0; right: 0; background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(15px); border-top: 1px solid #e2e8f0; justify-content: space-around; padding: 10px 0; z-index: 1000; box-shadow: 0 -2px 10px rgba(0,0,0,0.05); }
+    .nav-item { text-align: center; color: #64748b; font-size: 10px; flex: 1; cursor: pointer; transition: 0.3s;}
+    .nav-item.active { color: #10b981; font-weight: bold; }
+    .nav-item i { display: block; font-size: 16px; margin-bottom: 4px; }
+    
+    .page-content { display: none; padding: 0 15px 15px 15px; max-width: 1200px; margin: auto; }
+    .page-content.active { display: block; animation: fadeIn 0.4s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+
+    .dashboard-layout { display: flex; flex-direction: column; gap: 15px; }
+    .bento-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; margin-bottom: 15px; }
+    .wip-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 15px; }
+    
+    @media (min-width: 992px) {
+      .dashboard-layout { display: grid; grid-template-columns: 2fr 1fr; gap: 20px; align-items: start; }
+      .dash-left { display: flex; flex-direction: column; gap: 20px; }
+      .dash-right { display: flex; flex-direction: column; gap: 20px; position: sticky; top: 15px; }
+      .bento-grid { grid-template-columns: repeat(3, 1fr) !important; margin-bottom: 0; }
+      .wip-grid { grid-template-columns: repeat(6, 1fr) !important; }
+    }
+
+    /* Kartu Input & Tombol */
+    .input-card { background: #ffffff; border: 1px solid #e2e8f0; padding: 15px; border-radius: 12px; margin-bottom: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.03); }
+    .pos-btn { background: #ffffff; border: 1px solid #cbd5e1; border-radius: 12px; padding: 20px; text-align: center; cursor: pointer; transition: 0.3s; color: #475569; font-weight: bold; box-shadow: 0 2px 5px rgba(0,0,0,0.02); }
+    .pos-btn:hover { border-color: #10b981; background: #f0fdf4; transform: translateY(-3px); box-shadow: 0 5px 15px rgba(16, 185, 129, 0.15); color: #10b981; }
+    .pos-btn i { font-size: 24px; display: block; margin-bottom: 10px; color: #10b981; }
+
+    /* Form Styles */
+    .form-label { font-weight: bold; font-size: 13px; margin-top: 10px; margin-bottom: 3px; color: #334155;}
+    .form-control, .form-select { background-color: #ffffff; color: #333333; border: 1px solid #cbd5e1; }
+    .form-control:focus, .form-select:focus { background-color: #ffffff; color: #333; border-color: #10b981; box-shadow: 0 0 8px rgba(16, 185, 129, 0.3); }
+    .form-control::placeholder { color: #94a3b8; }
+    .form-control:read-only { background-color: #f8fafc; color: #64748b; }
+    
+    /* Box Dashboard */
+    .bento-card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 15px; text-align: center; box-shadow: 0 4px 10px rgba(0,0,0,0.03); }
+    .bento-title { font-size: 12px; color: #64748b; margin-bottom: 5px; font-weight: bold; text-transform: uppercase;}
+    .bento-value { font-size: 26px; font-weight: 800; color: #1e293b; }
+    
+    .wip-card, .fg-card { cursor: pointer; transition: all 0.3s ease; }
+    .wip-card:hover { transform: scale(1.05) translateY(-5px); border-color: #d97706 !important; box-shadow: 0 5px 15px rgba(217, 119, 6, 0.2); }
+    .fg-card:hover { transform: scale(1.05) translateY(-5px); border-color: #10b981 !important; box-shadow: 0 5px 15px rgba(16, 185, 129, 0.2); }
+
+    /* Tables Terang */
+    .table { color: #334155 !important; border-color: #e2e8f0; }
+    .table-dark { background-color: #10b981 !important; color: #ffffff !important; border-color: #059669; }
+    .table-striped>tbody>tr:nth-of-type(odd)>* { background-color: #f8fafc; color: #334155; }
+    .table-striped>tbody>tr:nth-of-type(even)>* { background-color: #ffffff; color: #334155; }
+    
+    .modal-content { background: #ffffff !important; color: #333 !important; border: 1px solid #cbd5e1 !important; }
+    .modal-header { border-bottom: 1px solid #e2e8f0 !important; }
+    .btn-close-white { filter: invert(1) grayscale(100%) brightness(200%); }
+
+    /* Kamera Scanner */
+    .btn-kamera { background-color: #f8fafc; color: #10b981; border: 1px solid #cbd5e1; }
+    .btn-kamera:hover { background-color: #10b981; color: white; border-color: #10b981; }
+    #scanner-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(255, 255, 255, 0.95); z-index: 9999; flex-direction: column; align-items: center; justify-content: center; backdrop-filter: blur(10px); }
+    .scanner-frame { position: relative; width: 250px; height: 250px; margin-bottom: 30px; }
+    .scanner-frame::before, .scanner-frame::after, .scanner-frame span::before, .scanner-frame span::after { content: ""; position: absolute; width: 40px; height: 40px; border-color: #10b981; border-style: solid; z-index: 10; }
+    .scanner-frame::before { top: -5px; left: -5px; border-width: 5px 0 0 5px; border-top-left-radius: 8px;} 
+    .scanner-frame::after { top: -5px; right: -5px; border-width: 5px 5px 0 0; border-top-right-radius: 8px;} 
+    .scanner-frame span::before { bottom: -5px; left: -5px; border-width: 0 0 5px 5px; border-bottom-left-radius: 8px;} 
+    .scanner-frame span::after { bottom: -5px; right: -5px; border-width: 0 5px 5px 0; border-bottom-right-radius: 8px;} 
+    #reader { width: 100%; height: 100%; border-radius: 8px; overflow: hidden; background: #e2e8f0; }
+    .scan-line { position: absolute; width: 100%; height: 2px; background: #10b981; box-shadow: 0 0 10px #10b981; animation: scan 1.5s infinite linear; z-index: 11; }
+    @keyframes scan { 0% { top: 0; } 50% { top: 100%; } 100% { top: 0; } }
+
+    /* Tombol Khusus Edit */
+    .edit-mode-col { display: none; }
+    .table.edit-active .edit-mode-col { display: table-cell; }
+
+    /* Print Area Styles */
+    #print-area { display: none; }
+    @media print {
+      body { background: white !important; color: black !important; padding: 0 !important; margin: 0 !important; }
+      #btnLogout, .top-bar, .bottom-nav, .page-content, #scanner-overlay { display: none !important; }
+      #print-area { display: block !important; width: 10cm; padding: 5px; margin: 0 auto; font-family: Arial, sans-serif; color: black !important; }
+      .tag-border { border: 2px dashed #000; padding: 10px; }
+      .tag-header { text-align: center; font-weight: bold; font-size: 14px; margin-bottom: 5px; text-transform: uppercase; }
+      .tag-logo-box { border: 1px solid #000; padding: 5px; display: flex; align-items: center; justify-content: center; margin-bottom: 10px; }
+      .tag-logo-text { font-weight: bold; font-size: 13px; text-align: left; margin-left: 10px;}
+      .tag-table { width: 100%; border-collapse: collapse; margin-bottom: 10px; font-size: 11px; }
+      .tag-table th, .tag-table td { border: 1px solid #000; padding: 4px; text-align: left; }
+      .tag-table-center th, .tag-table-center td { text-align: center; }
+      .qr-box { border: 1px solid #000; padding: 5px; text-align: center; width: 90px; height: 110px;}
+      .qr-title { font-weight: bold; font-size: 10px; margin-bottom: 5px; }
+      .bottom-layout { display: flex; justify-content: space-between; align-items: stretch; font-size: 11px;}
+      .point-check { width: 65%; border-collapse: collapse; }
+      .point-check th, .point-check td { border: 1px solid #000; padding: 3px; }
+      .tag-machining-box { border: 1px solid #000; padding: 5px; text-align: center; margin-top: 5px;}
+      .big-number { font-size: 40px; font-weight: bold; line-height: 1; }
+    }
+  </style>
+</head>
+<body>
+
+  <button id="btnLogout" class="btn btn-sm fw-bold position-fixed shadow" style="top: 15px; right: 15px; z-index: 1050; display: none; background: #ef4444; color: white; border: none;" onclick="prosesLogout()">
+    <i class="fa-solid fa-power-off"></i> Keluar
+  </button>
+
+  <div class="top-bar">
+    <svg width="35" height="35" viewBox="0 0 100 100">
+      <polygon points="50,10 90,90 10,90" fill="none" stroke="white" stroke-width="8"/>
+      <polygon points="50,30 75,80 25,80" fill="white"/>
+    </svg>
+    <h4>PT. ASAMA INDONESIA MFG</h4>
+  </div>
+
+  <div class="modal fade" id="modalWip" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold text-warning" id="modalWipTitle"><i class="fa-solid fa-boxes-stacked"></i> Detail WIP</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <div class="table-responsive">
+            <table class="table table-sm table-striped text-center align-middle" style="font-size: 11px;">
+              <thead class="table-dark">
+                <tr><th>Tgl Masuk</th><th>Part Name</th><th>No Lot</th><th>Qty</th></tr>
+              </thead>
+              <tbody id="tabelDetailWipBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal fade" id="modalFg" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold text-success"><i class="fa-solid fa-box-check"></i> Detail Stok Finish Goods</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <div class="table-responsive">
+            <table class="table table-sm table-striped text-center align-middle" style="font-size: 11px;">
+              <thead class="table-dark">
+                <tr><th>Tgl FG</th><th>Part Name</th><th>No Lot</th><th>Jenis FG</th><th>Qty</th></tr>
+              </thead>
+              <tbody id="tabelDetailFgBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="scanner-overlay">
+    <p style="color: #10b981; font-weight: bold; text-align: center; font-size: 18px;" id="scanner-text">Arahkan kamera ke QR/Barcode</p>
+    <div class="scanner-frame"><div class="scan-line"></div><div id="reader"></div><span></span></div>
+    <button class="btn btn-danger rounded-pill px-4 mt-4" onclick="tutupKamera()">✖ Batal</button>
+  </div>
+
+  <div class="bottom-nav">
+    <div class="nav-item active" onclick="switchPage('page-login', this)" id="navLogin"><i class="fa-solid fa-house"></i> Pos Kerja</div>
+    <div class="nav-item" onclick="bukaProsesForm()" id="navProses"><i class="fa-solid fa-gears"></i> Produksi</div>
+    <div class="nav-item" onclick="switchPage('page-master', this)" id="navMaster"><i class="fa-solid fa-database"></i> Master</div>
+    <div class="nav-item" onclick="switchPage('page-plan', this)" id="navPlan"><i class="fa-solid fa-calendar-days"></i> Plan Deliv</div>
+    <div class="nav-item" onclick="switchPage('page-delivery', this)" id="navDelivery"><i class="fa-solid fa-truck-fast"></i> Delivery</div>
+    <div class="nav-item" onclick="switchPage('page-dashboard', this)" id="navDash"><i class="fa-solid fa-chart-pie"></i> Dash</div>
+  </div>
+
+  <div id="print-area">
+    <div class="tag-border">
+      <div class="tag-header" id="print-judul-atas">KONTROL TAG</div>
+      <div class="tag-logo-box">
+        <svg width="30" height="30" viewBox="0 0 100 100"><polygon points="50,10 90,90 10,90" fill="none" stroke="black" stroke-width="10"/><polygon points="50,30 75,80 25,80" fill="black"/></svg>
+        <div class="tag-logo-text">PT. ASAMA INDONESIA MFG.<br><span id="print-seksi">SEKSI PRODUKSI</span></div>
+      </div>
+      <table class="tag-table">
+        <tr><td width="35%">Nama Customer</td><td id="print-customer" class="fw-bold"></td></tr>
+        <tr><td>Nama Part</td><td id="print-partname" class="fw-bold"></td></tr>
+        <tr><td>No. Part</td><td id="print-partno" class="fw-bold"></td></tr>
+      </table>
+      <table class="tag-table tag-table-center">
+        <tr><th width="15%">No.</th><th width="25%">No. Lot</th><th width="35%">Tgl. Packing</th><th width="25%">Jumlah</th></tr>
+        <tr><td>1</td><td id="print-lot"></td><td id="print-tgl"></td><td id="print-qty"></td></tr>
+        <tr><td>2</td><td>-</td><td></td><td>- pcs.</td></tr>
+        <tr><td colspan="3" class="text-end fw-bold">Total</td><td id="print-total" class="fw-bold"></td></tr>
+      </table>
+      <table class="tag-table">
+        <tr><td width="40%">Petugas Packing</td><td colspan="2" id="print-petugas" class="fw-bold text-center"></td></tr>
+        <tr><td>Tgl. Delivery</td><td width="30%"></td><td rowspan="4" class="qr-box p-1">
+          <div class="qr-title">SCAN TO NEXT</div>
+          <div id="qrcode-container" style="display: flex; justify-content: center;"></div>
+        </td></tr>
+        <tr><td>Petugas Delivery</td><td></td></tr>
+        <tr><td>Tgl. Inspeksi</td><td></td></tr>
+        <tr><td>Petugas Inspeksi</td><td></td></tr>
+      </table>
+      <div class="bottom-layout">
+        <table class="point-check">
+          <tr><th>POINT CHECK</th><th>LINE</th><th>PPSC</th><th width="30%">PARAF</th></tr>
+          <tr><td>1. KONDISI PALLET</td><td class="text-center">✔</td><td></td><td rowspan="4"></td></tr>
+          <tr><td>2. KONTAG SUDAH DIISI</td><td class="text-center">✔</td><td></td></tr>
+          <tr><td>3. SESUAI STD. PACKING</td><td class="text-center">✔</td><td></td></tr>
+          <tr><td>4. SESUAI AKTUAL PART</td><td class="text-center">✔</td><td></td></tr>
+        </table>
+        <div style="width: 32%;">
+          <div class="tag-machining-box"><div style="font-size:9px;" id="print-judul-lot">NO. TAG</div><div class="fw-bold" style="font-size:16px;" id="print-tag-no"></div></div>
+          <div class="text-center mt-1 big-number"><span id="print-sequence"></span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="page-auth" class="page-content active" style="margin-top: 5vh;">
+    <div class="input-card mx-auto text-center" style="max-width: 400px; border-top: 4px solid #10b981;">
+      <h3 class="fw-bold mb-1" style="color: #059669; letter-spacing: 1px;">Smart Factory MES</h3>
+      <p class="small mb-4 text-muted">Silakan masukkan kredensial Anda</p>
+      
+      <div class="text-start">
+        <label class="form-label text-dark"><i class="fa-solid fa-user text-success"></i> Username / NIK:</label>
+        <input type="text" id="loginUsername" class="form-control mb-3" placeholder="Contoh: 000, 001, dst...">
+        
+        <label class="form-label text-dark"><i class="fa-solid fa-lock text-success"></i> Password:</label>
+        <input type="password" id="loginPassword" class="form-control mb-4" placeholder="Ketik password...">
+      </div>
+      
+      <button id="btnLoginBtn" class="btn w-100 fw-bold py-2 shadow-sm" style="background: linear-gradient(135deg, #10b981, #059669); color: white; border: none;" onclick="prosesLoginAuth(this)">
+        <i class="fa-solid fa-right-to-bracket"></i> Masuk Sistem
+      </button>
+    </div>
+  </div>
+
+  <div id="page-login" class="page-content">
+    <h4 class="text-center fw-bold mb-1" style="color: #059669;">Menu Administrator</h4>
+    <p class="text-center small mb-4 text-muted">Pilih Pos Kerja untuk input manual:</p>
+    <div class="bento-grid">
+      <div class="pos-btn" onclick="loginPos('APRON')"><i class="fa-solid fa-fire"></i>APRON</div>
+      <div class="pos-btn" onclick="loginPos('SPINCAST')"><i class="fa-solid fa-fan"></i>SPINCAST</div>
+      <div class="pos-btn" onclick="loginPos('BARITORI')"><i class="fa-solid fa-hammer"></i>BARITORI</div>
+      <div class="pos-btn" onclick="loginPos('GAIKAN JIKITAN')"><i class="fa-solid fa-magnifying-glass"></i>GAIKAN/JIKITAN</div>
+      <div class="pos-btn" onclick="loginPos('PAINTING DISK')"><i class="fa-solid fa-palette"></i>PAINTING DISK</div>
+      <div class="pos-btn" onclick="loginPos('PAINTING CED')"><i class="fa-solid fa-fill-drip"></i>PAINTING CED</div>
+      <div class="pos-btn" onclick="loginPos('PACKING CASTING')"><i class="fa-solid fa-box"></i>PACKING CASTING</div>
+      <div class="pos-btn" onclick="loginPos('MACHINING')"><i class="fa-solid fa-gears"></i>MACHINING</div>
+    </div>
+  </div>
+
+  <div id="page-proses" class="page-content">
+    <h4 class="text-center fw-bold mb-0" style="color: #10b981;" id="displayPosName">📍 POS KERJA</h4>
+    <p class="text-center small mb-4 text-muted">Sistem Rute Dinamis MES</p>
+
+    <div class="input-card" style="border-left: 4px solid #10b981;">
+      <div class="row g-2">
+        <div class="col-6"><label class="form-label"><i class="fa-solid fa-user text-success"></i> Petugas 1:</label><input type="text" id="namaPetugas" class="form-control" required></div>
+        <div class="col-6"><label class="form-label"><i class="fa-solid fa-user-group text-success"></i> Petugas 2:</label><input type="text" id="namaPetugas2" class="form-control" placeholder="(Opsional)"></div>
+      </div>
+    </div>
+
+    <div id="sectionGenesis" style="display: none;">
+      <div class="input-card">
+        <h6 class="text-success fw-bold mb-3"><i class="fa-solid fa-star"></i> Input Master Barang Baru</h6>
+        <label class="form-label">Part Number:</label>
+        <div class="input-group input-group-sm mb-1"><input type="text" id="partNumberGenesis" class="form-control" onchange="cariPartGenesis()"><button class="btn btn-kamera px-3" onclick="bukaKamera('partNumberGenesis')"><i class="fa-solid fa-qrcode"></i> Scan</button></div>
+        <small id="statusPartGenesis" class="d-block mb-2 fst-italic text-muted">Masukkan Part Number untuk auto-fill...</small>
+        <div class="row g-2 mb-2"><div class="col-6"><label class="form-label">Part Name:</label><input type="text" id="partNameGenesis" class="form-control form-control-sm" readonly></div><div class="col-6"><label class="form-label">Customer:</label><input type="text" id="customerGenesis" class="form-control form-control-sm" readonly></div></div>
+        <label class="form-label">No Palet / Keranjang:</label><input type="text" id="noPaletGenesis" class="form-control form-control-sm">
+      </div>
+    </div>
+
+    <div id="sectionNextProcess" style="display: none;">
+      <div class="input-card">
+        <h6 class="text-primary fw-bold mb-3"><i class="fa-solid fa-qrcode"></i> Scan WIP Proses Sebelumnya</h6>
+        <label class="form-label">Scan QR dari Kontrol Tag:</label>
+        <div class="input-group input-group-sm mb-1"><input type="text" id="wipNoLot" class="form-control" onchange="cekLotWIP()"><button class="btn btn-kamera px-3" onclick="bukaKamera('wipNoLot')"><i class="fa-solid fa-qrcode"></i> Scan</button></div>
+        <small id="wipStatus" class="d-block mb-3 fst-italic text-muted">Arahkan kamera ke QR Code Tag...</small>
+        <input type="hidden" id="hiddenPartNum"><input type="hidden" id="hiddenPartName"><input type="hidden" id="hiddenCustomer"><input type="hidden" id="hiddenNoPalet"><input type="hidden" id="hiddenStatusLama">
+        <div class="row g-2"><div class="col-6"><label class="form-label">Part Name:</label><input type="text" id="displayPartName" class="form-control form-control-sm" readonly></div><div class="col-6"><label class="form-label text-primary">Sisa WIP:</label><input type="number" id="sisaWip" class="form-control form-control-sm fw-bold text-primary" readonly></div></div>
+      </div>
+    </div>
+
+    <div class="input-card">
+      <label class="form-label text-success"><i class="fa-solid fa-box-open"></i> Hasil Produksi & Nomor Lot Baru</label>
+      <div class="input-group input-group-sm mb-2"><input type="text" id="fgNoLot" class="form-control"><button class="btn btn-kamera px-3" onclick="bukaKamera('fgNoLot')"><i class="fa-solid fa-qrcode"></i> Scan</button></div>
+      <div class="row g-2"><div class="col-6"><label class="form-label text-success">Jumlah OK:</label><input type="number" id="qtyOK" class="form-control form-control-sm border-success"></div><div class="col-6"><label class="form-label text-danger">Jumlah NG:</label><input type="number" id="qtyNG" class="form-control form-control-sm border-danger"></div></div>
+      <button class="btn w-100 mt-4 fw-bold shadow-sm" style="background: linear-gradient(135deg, #10b981, #059669); color: #fff; border: none;" onclick="tambahProses()">+ Masukkan Antrean & Siap Cetak</button>
+    </div>
+
+    <div class="table-responsive rounded bg-white" style="border: 1px solid #e2e8f0;"><table class="table table-sm table-striped mb-0 text-center align-middle" style="font-size: 11px;"><thead class="table-dark"><tr><th>Lot Baru</th><th>OK</th><th>Cetak</th><th>Hapus</th></tr></thead><tbody id="daftarProses"></tbody></table></div>
+    <button class="btn w-100 mt-3 fw-bold p-2 shadow-sm" id="btnSubmitProses" onclick="kirimProses()" disabled style="background: #3b82f6; color: white; border: none;">Kirim Transaksi ke Database</button>
+    <div id="pesanProses" class="text-center mt-2 fw-bold text-success"></div>
+  </div>
+
+  <div id="page-master" class="page-content">
+    <h4 class="text-center fw-bold mb-0" style="color: #059669;">Master Data</h4>
+    <p class="text-center small mb-4 text-muted">Kelola Database Part & Routing Produksi</p>
+
+    <div id="masterTableView">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h6 class="fw-bold mb-0 text-dark"><i class="fa-solid fa-list text-success"></i> Daftar Part</h6>
+        <div class="d-flex gap-2">
+          <button class="btn btn-sm btn-outline-warning fw-bold" id="btnToggleEditMaster" onclick="toggleEditModeMaster()"><i class="fa-solid fa-pen-to-square"></i> Mode Edit</button>
+          <button class="btn btn-sm btn-success fw-bold" onclick="bukaFormMaster()"><i class="fa-solid fa-plus"></i> Baru</button>
+        </div>
+      </div>
+      <div class="input-card mb-0 p-0 overflow-hidden">
+        <div class="table-responsive">
+          <table id="tabelDataMasterUtama" class="table table-sm table-striped text-center align-middle mb-0" style="font-size: 11px;">
+            <thead class="table-dark"><tr><th>Part Number</th><th>Part Name</th><th>Customer</th><th>Rute</th><th class="edit-mode-col text-danger">Hapus</th></tr></thead>
+            <tbody id="tabelMasterData"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div id="masterFormView" style="display: none;">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h6 class="fw-bold mb-0 text-success"><i class="fa-solid fa-file-circle-plus"></i> Input Part Baru</h6>
+        <button class="btn btn-sm btn-outline-secondary" onclick="tutupFormMaster()"><i class="fa-solid fa-arrow-left"></i> Batal</button>
+      </div>
+      <div class="input-card" style="border-top: 4px solid #10b981;">
+        <div class="row g-2 mb-2">
+          <div class="col-12"><label class="form-label text-success">Part Number (Scan/Ketik):</label><div class="input-group input-group-sm mb-1"><input type="text" id="msPartNumber" class="form-control border-success" required><button class="btn btn-kamera px-3" onclick="bukaKamera('msPartNumber')"><i class="fa-solid fa-qrcode"></i></button></div></div>
+          <div class="col-12"><label class="form-label">Part Name:</label><input type="text" id="msPartName" class="form-control" required></div>
+          <div class="col-12"><label class="form-label">Customer:</label><input type="text" id="msCustomer" class="form-control" required></div>
+          <div class="col-12">
+            <label class="form-label text-warning">Kode Routing (Pilih Rute Part Ini):</label>
+            <select id="msKodeRouting" class="form-select border-warning font-weight-bold" style="font-size: 13px;">
+              <option value="1">Rute 1: Spincast ➡️ Machining</option>
+              <option value="2">Rute 2: Apron ➡️ Baritori ➡️ Machining</option>
+              <option value="3">Rute 3: Apron ➡️ Baritori ➡️ Painting Disk ➡️ Machining</option>
+              <option value="4">Rute 4: Apron ➡️ Baritori ➡️ Packing ➡️ FG Casting</option>
+              <option value="5">Rute 5: Apron ➡️ Baritori ➡️ Gaikan ➡️ CED ➡️ FG</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn btn-success w-100 mt-3 fw-bold shadow-sm" onclick="simpanMasterData()"><i class="fa-solid fa-floppy-disk"></i> Simpan ke Database</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="page-plan" class="page-content">
+    <h4 class="text-center fw-bold mb-0 text-primary">Plan Delivery</h4>
+    <p class="text-center small mb-4 text-muted">PPIC - Rencana Kirim Harian</p>
+    
+    <div id="planTableView">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+         <h6 class="fw-bold mb-0 text-dark"><i class="fa-solid fa-truck-ramp-box text-primary"></i> Tracking Plan vs Actual</h6>
+         <div class="d-flex gap-2">
+           <button class="btn btn-sm btn-outline-warning fw-bold" id="btnToggleEditPlan" onclick="toggleEditModePlan()"><i class="fa-solid fa-pen-to-square"></i> Mode Edit</button>
+           <button class="btn btn-sm btn-primary fw-bold" onclick="bukaFormPlan()"><i class="fa-solid fa-plus"></i> Jadwal Baru</button>
+         </div>
+      </div>
+      <div class="input-card mb-0 p-0 overflow-hidden">
+         <div class="table-responsive">
+          <table id="tabelDataPlanUtama" class="table table-sm table-striped text-center align-middle mb-0" style="font-size: 11px;">
+              <thead class="table-dark" style="background-color: #3b82f6 !important; border-color: #2563eb;"><tr><th>Tgl Kirim</th><th>Customer</th><th>Part Name</th><th>Plan</th><th>Aktual</th><th>Status</th><th class="edit-mode-col text-danger">Hapus</th></tr></thead>
+              <tbody id="tabelPlanData"></tbody>
+          </table>
+         </div>
+      </div>
+    </div>
+
+    <div id="planFormView" style="display: none;">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h6 class="fw-bold mb-0 text-primary"><i class="fa-solid fa-calendar-plus"></i> Input Jadwal Baru</h6>
+        <button class="btn btn-sm btn-outline-secondary" onclick="tutupFormPlan()"><i class="fa-solid fa-arrow-left"></i> Batal</button>
+      </div>
+      <div class="input-card" style="border-top: 4px solid #3b82f6;">
+        <div class="row g-2 mb-2">
+          <div class="col-12"><label class="form-label">Tanggal Pengiriman:</label><input type="date" id="planTanggal" class="form-control form-control-sm"></div>
+          <div class="col-12"><label class="form-label">Part Number:</label><div class="input-group input-group-sm mb-1"><input type="text" id="planPartNumber" class="form-control" onchange="cariPartPlan()"><button class="btn btn-kamera px-3" onclick="bukaKamera('planPartNumber')"><i class="fa-solid fa-qrcode"></i></button></div></div>
+          <div class="col-6"><label class="form-label">Part Name:</label><input type="text" id="planPartName" class="form-control form-control-sm" readonly></div>
+          <div class="col-6"><label class="form-label text-primary">Target Qty (Pcs):</label><input type="number" id="planQty" class="form-control form-control-sm border-primary"></div>
+          <input type="hidden" id="planCustomer">
+        </div>
+        <button class="btn btn-primary w-100 mt-3 fw-bold shadow-sm" onclick="simpanPlan()"><i class="fa-solid fa-floppy-disk"></i> Simpan Jadwal</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="page-delivery" class="page-content">
+    <h4 class="text-center fw-bold mb-0 text-danger">Delivery FG</h4>
+    <p class="text-center small mb-4 text-muted">Sistem Outbound & Pengurangan Stok</p>
+    
+    <div class="input-card" style="border-left: 4px solid #ef4444;">
+      <div class="row g-2">
+        <div class="col-6"><label class="form-label text-danger"><i class="fa-solid fa-truck-fast"></i> Petugas WH 1:</label><input type="text" id="delivPetugas" class="form-control" placeholder="Nama Utama..."></div>
+        <div class="col-6"><label class="form-label text-danger"><i class="fa-solid fa-user-group"></i> Petugas 2:</label><input type="text" id="delivPetugas2" class="form-control" placeholder="(Opsional)"></div>
+      </div>
+    </div>
+    
+    <div class="input-card">
+      <label class="form-label text-danger">Scan QR Code dari Kontrol Tag Terakhir:</label>
+      <div class="input-group input-group-sm mb-1"><input type="text" id="delivNoLot" class="form-control border-danger" placeholder="Scan Lot Barcode/QR..." onchange="cekLotDatabase()"><button class="btn btn-outline-danger px-3" onclick="bukaKamera('delivNoLot')"><i class="fa-solid fa-qrcode"></i></button></div>
+      <small id="delivStatus" class="d-block mb-3 fst-italic text-muted">Scan Lot untuk auto-fill sisa stok...</small>
+      <input type="hidden" id="delivNoPalet"><input type="hidden" id="delivPartNum">
+      <div class="row g-2 mb-3"><div class="col-6"><label class="form-label">Part Name:</label><input type="text" id="delivPartName" class="form-control form-control-sm" readonly></div><div class="col-6"><label class="form-label">Customer:</label><input type="text" id="delivCustomer" class="form-control form-control-sm" readonly></div></div>
+      <div class="row g-2 align-items-end"><div class="col-6"><label class="form-label text-primary">Sisa Stok di DB:</label><input type="number" id="delivSisaStok" class="form-control form-control-sm fw-bold text-primary" readonly></div><div class="col-6"><label class="form-label text-warning">Qty Delivery:</label><input type="number" id="delivQty" class="form-control form-control-sm border-warning fw-bold text-warning" placeholder="Ketik Qty..."></div></div>
+      <button class="btn btn-danger w-100 mt-4 fw-bold shadow-sm" onclick="tambahDelivery()">+ Masukkan Antrean Delivery</button>
+    </div>
+    
+    <div class="table-responsive rounded bg-white" style="border: 1px solid #e2e8f0;"><table class="table table-sm table-striped mb-0 text-center" style="font-size: 13px;"><thead class="table-dark" style="background-color: #ef4444 !important; border-color: #dc2626;"><tr><th>Lot Keluar</th><th>Qty Out</th><th>X</th></tr></thead><tbody id="daftarDelivery"></tbody></table></div>
+    <button class="btn btn-dark w-100 mt-3 fw-bold p-2 shadow-sm" id="btnSubmitDeliv" onclick="kirimDelivery()" disabled>Kirim & Potong Stok Data STO</button>
+    <div id="pesanDeliv" class="text-center mt-2 fw-bold text-danger"></div>
+  </div>
+
+  <div id="page-dashboard" class="page-content">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <h4 class="fw-bold mb-0 text-dark">Live Dashboard</h4>
+      <button class="btn btn-sm btn-success shadow-sm" onclick="downloadCSV()"><i class="fa-solid fa-file-excel"></i> Export CSV</button>
+    </div>
+    
+    <div class="dashboard-layout">
+      <div class="dash-left">
+        <div class="bento-grid mb-0">
+          <div class="bento-card"><div class="bento-title">TOTAL PALET</div><div class="bento-value" id="dashTotalPalet">-</div></div>
+          <div class="bento-card"><div class="bento-title">TOTAL LOT</div><div class="bento-value" id="dashTotalLot">-</div></div>
+          <div class="bento-card" style="border-top: 4px solid #ef4444;"><div class="bento-title text-danger">TOTAL NG</div><div class="bento-value text-danger" id="dashTotalNG">-</div></div>
+          <div class="bento-card" style="border-top: 4px solid #d97706;"><div class="bento-title text-warning">STOK TOTAL WIP</div><div class="bento-value text-warning" id="dashTotalWip">-</div></div>
+          
+          <div class="bento-card fg-card" style="border-top: 4px solid #10b981;" onclick="tampilkanDetailFG()">
+            <div class="bento-title text-success">STOK FINISH GOODS <i class="fa-solid fa-hand-pointer"></i></div>
+            <div class="bento-value text-success" id="dashTotalFg">-</div>
+          </div>
+          
+          <div class="bento-card" style="background: #f0fdf4; border-color: #10b981;"><div class="bento-title text-success">TOTAL STOK AKTIF</div><div class="bento-value text-success" id="dashTotalQty">-</div></div>
+        </div>
+
+        <h6 class="fw-bold mt-3 mb-2 text-warning"><i class="fa-solid fa-boxes-stacked"></i> Rincian Detail WIP <span class="text-muted" style="font-size: 10px; font-weight: normal;">(Klik untuk melihat list part)</span></h6>
+        <div class="wip-grid">
+            <div class="bento-card p-2 wip-card" style="border-color: #d97706;" onclick="tampilkanDetailWIP('WIP BARITORI')"><div class="bento-title" style="font-size: 10px;">BARITORI</div><div class="bento-value text-warning" style="font-size: 18px;" id="dashWipBaritori">-</div></div>
+            <div class="bento-card p-2 wip-card" style="border-color: #d97706;" onclick="tampilkanDetailWIP('WIP MACHINING')"><div class="bento-title" style="font-size: 10px;">MACHINING</div><div class="bento-value text-warning" style="font-size: 18px;" id="dashWipMachining">-</div></div>
+            <div class="bento-card p-2 wip-card" style="border-color: #d97706;" onclick="tampilkanDetailWIP('WIP PAINTING CED')"><div class="bento-title" style="font-size: 10px;">PAINTING CED</div><div class="bento-value text-warning" style="font-size: 18px;" id="dashWipCED">-</div></div>
+            <div class="bento-card p-2 wip-card" style="border-color: #d97706;" onclick="tampilkanDetailWIP('WIP PAINTING DISK')"><div class="bento-title" style="font-size: 10px;">PAINTING DISK</div><div class="bento-value text-warning" style="font-size: 18px;" id="dashWipDisk">-</div></div>
+            <div class="bento-card p-2 wip-card" style="border-color: #d97706;" onclick="tampilkanDetailWIP('WIP GAIKAN JIKITAN')"><div class="bento-title" style="font-size: 10px;">GAIKAN/JIKITAN</div><div class="bento-value text-warning" style="font-size: 18px;" id="dashWipGaikan">-</div></div>
+            <div class="bento-card p-2 wip-card" style="border-color: #d97706;" onclick="tampilkanDetailWIP('WIP PACKING CASTING')"><div class="bento-title" style="font-size: 10px;">PACKING CST</div><div class="bento-value text-warning" style="font-size: 18px;" id="dashWipPacking">-</div></div>
+        </div>
+
+        <div class="input-card mb-0 h-100 p-0 overflow-hidden" style="border-top: 4px solid #d97706;">
+          <h6 class="fw-bold p-3 mb-0 bg-light text-dark"><i class="fa-solid fa-list-ol text-warning"></i> Antrean WIP Terlama (FIFO)</h6>
+          <div class="table-responsive"><table class="table table-sm table-striped text-center align-middle mb-0" style="font-size: 11px;"><thead class="table-dark" style="background-color: #f59e0b !important; border-color: #d97706;"><tr><th>Tgl Masuk</th><th>Part Name</th><th>No Lot WIP</th><th>Status WIP</th><th>Qty</th></tr></thead><tbody id="dashFifoBody"></tbody></table></div>
+        </div>
+
+        <div class="input-card mb-0 h-100 mt-3 p-0 overflow-hidden">
+          <h6 class="fw-bold p-3 mb-0 bg-light text-dark"><i class="fa-solid fa-clock-rotate-left text-success"></i> Log Aktivitas Terakhir</h6>
+          <div class="table-responsive"><table class="table table-sm table-striped text-center align-middle mb-0" style="font-size: 11px;"><thead class="table-dark"><tr><th>Jam</th><th>Part Name</th><th>Traffic</th><th>NG</th><th>Status Transaksi</th></tr></thead><tbody id="dashTableBody"></tbody></table></div>
+        </div>
+      </div>
+      
+      <div class="dash-right">
+        <div class="input-card mb-0 h-100" style="border-top: 4px solid #10b981;">
+          <h6 class="fw-bold text-center mb-3 text-dark">Analitik Sisa Stok Customer</h6>
+          <div style="position: relative; height: 250px; width: 100%;"><canvas id="customerChart"></canvas></div>
+        </div>
+        
+        <div class="input-card mb-0 mt-3" style="border-top: 4px solid #3b82f6;">
+          <h6 class="fw-bold text-center mb-3 text-primary"><i class="fa-solid fa-chart-simple"></i> Grafik Plan vs Actual</h6>
+          <div style="position: relative; height: 200px; width: 100%;"><canvas id="deliveryChart"></canvas></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let keranjangProses = []; let keranjangDelivery = []; let CURRENT_POS = ""; const GENESIS_POS = ["SPINCAST", "APRON"];
+    let html5QrCode = null; let targetInputId = ""; let dashChart = null; let delivChartInstance = null;
+    let globalActiveWips = []; let globalActiveFgs = []; 
+    let USER_ROLE = ""; 
+
+    // ==========================================
+    // 1. AUTO-LOGIN SAAT HALAMAN DI REFRESH
+    // ==========================================
+    window.onload = function() {
+      const isLoggedIn = localStorage.getItem('userLoggedIn');
+      if (isLoggedIn === 'true') {
+        const role = localStorage.getItem('userRole');
+        const pos = localStorage.getItem('userPos');
+        terapkanSesiLogin(role, pos);
+      }
+    };
+
+    // ==========================================
+    // 2. FUNGSI LOGIN & SIMPAN KE LOCAL STORAGE
+    // ==========================================
+    async function prosesLoginAuth(btnElement) {
+      const user = document.getElementById('loginUsername').value;
+      const pass = document.getElementById('loginPassword').value;
+      
+      if(!user || !pass) { alert("Harap isi username dan password!"); return; }
+
+      btnElement.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Memuat...';
+
+      try {
+        const res = await fetch('/api/login', {
+          method: 'POST', 
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({username: user, password: pass})
+        });
+        const data = await res.json();
+
+        if(data.status === 'success') {
+          localStorage.setItem('userLoggedIn', 'true');
+          localStorage.setItem('userRole', data.role);
+          localStorage.setItem('userPos', data.pos_kerja);
+          
+          terapkanSesiLogin(data.role, data.pos_kerja);
+        } else {
+          alert(data.message);
+          btnElement.innerHTML = '<i class="fa-solid fa-right-to-bracket"></i> Masuk Sistem';
+        }
+      } catch(e) { 
+        alert("Error koneksi ke server!"); 
+        btnElement.innerHTML = '<i class="fa-solid fa-right-to-bracket"></i> Masuk Sistem';
+      }
+    }
+
+    // ==========================================
+    // 3. FUNGSI MENGATUR TAMPILAN SESUAI ROLE
+    // ==========================================
+    function terapkanSesiLogin(role, posKerja) {
+      USER_ROLE = role;
+      document.querySelector('.bottom-nav').style.display = 'flex'; 
+      document.getElementById('page-auth').classList.remove('active');
+      document.getElementById('btnLogout').style.display = 'block'; 
+
+      if(USER_ROLE === 'Operator') {
+        document.getElementById('navMaster').style.display = 'none';
+        document.getElementById('navPlan').style.display = 'none';
+        document.getElementById('navDash').style.display = 'none';
+        document.getElementById('navLogin').style.display = 'none'; 
+        loginPos(posKerja);
+      } else {
+        document.getElementById('navMaster').style.display = 'block';
+        document.getElementById('navPlan').style.display = 'block';
+        document.getElementById('navDash').style.display = 'block';
+        document.getElementById('navLogin').style.display = 'block'; 
+        switchPage('page-dashboard', document.getElementById('navDash'));
+      }
+    }
+
+    // ==========================================
+    // 4. FUNGSI LOGOUT (HAPUS SESI)
+    // ==========================================
+    function prosesLogout() {
+      if(confirm("Apakah Anda yakin ingin keluar dari sistem?")) {
+        localStorage.clear(); 
+        location.reload(); 
+      }
+    }
+
+    // ==========================================
+    // FUNGSI UMUM LAINNYA
+    // ==========================================
+    function downloadCSV() { window.location.href = '/api/export_csv'; }
+
+    function getDailySequence() {
+      const today = new Date().toLocaleDateString('id-ID'); 
+      let seqDate = localStorage.getItem('seqDate'); let seqCount = localStorage.getItem('seqCount');
+      if (seqDate !== today) { seqCount = 1; localStorage.setItem('seqDate', today); } 
+      else { seqCount = parseInt(seqCount) + 1; }
+      localStorage.setItem('seqCount', seqCount); return seqCount;
+    }
+
+    function switchPage(pageId, element = null) {
+      document.querySelectorAll('.page-content').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.nav-item').forEach(el => { el.style.color = '#64748b'; el.style.fontWeight = 'normal'; el.classList.remove('active'); });
+      if(element) {
+        element.classList.add('active');
+        element.style.color = '#10b981'; element.style.fontWeight = 'bold';
+        if(pageId === 'page-dashboard') { refreshDashboard(); }
+        if(pageId === 'page-master') { loadMasterData(); }
+        if(pageId === 'page-plan') { loadPlanData(); }
+      }
+      document.getElementById(pageId).classList.add('active');
+    }
+
+    function bukaProsesForm() {
+      if(CURRENT_POS === "") { alert("⚠️ AKSES DITOLAK: Silakan pilih Pos Kerja terlebih dahulu di menu utama!"); switchPage('page-login', document.getElementById('navLogin')); return; }
+      let navEl = document.getElementById('navProses');
+      switchPage('page-proses', navEl);
+    }
+
+    function loginPos(posName) {
+      CURRENT_POS = posName;
+      document.getElementById('displayPosName').innerText = "📍 POS: " + posName;
+      document.getElementById('sectionGenesis').style.display = GENESIS_POS.includes(posName) ? 'block' : 'none';
+      document.getElementById('sectionNextProcess').style.display = GENESIS_POS.includes(posName) ? 'none' : 'block';
+      bukaProsesForm();
+    }
+
+    function prosesHasilScan(decodedText, targetInputId) {
+      if (decodedText.includes('|')) {
+        const parts = decodedText.split('|');
+        if (parts.length >= 4) {
+          if (targetInputId === 'delivNoLot') { document.getElementById('delivNoLot').value = parts[3].trim(); document.getElementById('delivPartNum').value = parts[0].trim(); cekLotDatabase(); }
+          else if (targetInputId === 'wipNoLot') { document.getElementById('wipNoLot').value = parts[3].trim(); cekLotWIP(); }
+          else if (targetInputId === 'fgNoLot') { document.getElementById('fgNoLot').value = parts[3].trim(); }
+          else if (targetInputId === 'msPartNumber') { document.getElementById('msPartNumber').value = parts[0].trim(); }
+          else if (targetInputId === 'planPartNumber') { document.getElementById('planPartNumber').value = parts[0].trim(); cariPartPlan(); }
+          else { document.getElementById('partNumberGenesis').value = parts[0].trim(); cariPartGenesis(); }
+          return;
+        }
+      }
+      document.getElementById(targetInputId).value = decodedText;
+      if(targetInputId === 'partNumberGenesis') cariPartGenesis(); else if(targetInputId === 'planPartNumber') cariPartPlan(); else if(targetInputId === 'delivNoLot') cekLotDatabase(); else if(targetInputId === 'wipNoLot') cekLotWIP();
+    }
+
+    function bukaKamera(inputId) {
+      targetInputId = inputId; document.getElementById('scanner-overlay').style.display = 'flex';
+      let scannerLines = document.querySelectorAll('.scanner-frame::before, .scanner-frame::after, .scanner-frame span::before, .scanner-frame span::after'); let scanLine = document.querySelector('.scan-line');
+      
+      if (!html5QrCode) { html5QrCode = new Html5Qrcode("reader"); }
+      html5QrCode.start({ facingMode: "environment" }, { fps: 15, qrbox: { width: 250, height: 250 } }, function(txt) { tutupKamera(); prosesHasilScan(txt, targetInputId); }, function(err) {} ).catch(err => { alert("Kamera diblokir."); tutupKamera(); });
+    }
+    function tutupKamera() { document.getElementById('scanner-overlay').style.display = 'none'; if (html5QrCode && html5QrCode.isScanning) html5QrCode.stop(); }
+
+    function bukaFormMaster() { document.getElementById('masterTableView').style.display = 'none'; document.getElementById('masterFormView').style.display = 'block'; }
+    function tutupFormMaster() { document.getElementById('masterFormView').style.display = 'none'; document.getElementById('masterTableView').style.display = 'block'; }
+    function toggleEditModeMaster() { const tabel = document.getElementById('tabelDataMasterUtama'); const btn = document.getElementById('btnToggleEditMaster'); if (tabel.classList.contains('edit-active')) { tabel.classList.remove('edit-active'); btn.classList.remove('btn-warning'); btn.classList.add('btn-outline-warning'); btn.innerHTML = '<i class="fa-solid fa-pen-to-square"></i> Mode Edit'; } else { tabel.classList.add('edit-active'); btn.classList.remove('btn-outline-warning'); btn.classList.add('btn-warning'); btn.innerHTML = '<i class="fa-solid fa-lock-open"></i> Kunci Edit'; } }
+
+    async function loadMasterData() {
+      const tbody = document.getElementById('tabelMasterData'); tbody.innerHTML = '<tr><td colspan="5">Memuat data...</td></tr>';
+      try {
+        const res = await fetch('/api/get_master_data'); const data = await res.json(); tbody.innerHTML = '';
+        if(data.length === 0) { tbody.innerHTML = '<tr><td colspan="5">Database kosong.</td></tr>'; return; }
+        data.forEach(item => { tbody.innerHTML += `<tr><td style="font-size: 9px;">${item.partNumber}</td><td>${item.partName}</td><td style="font-size: 9px;">${item.customer}</td><td>Rute ${item.kodeRouting}</td><td class="edit-mode-col"><button class="btn btn-sm btn-danger py-0 px-2" onclick="hapusMasterData('${item.partNumber}')"><i class="fa-solid fa-trash"></i></button></td></tr>`; });
+      } catch(e) { tbody.innerHTML = '<tr><td colspan="5">Gagal memuat.</td></tr>'; }
+    }
+
+    async function simpanMasterData() {
+      const pNum = document.getElementById('msPartNumber').value.trim(); const pName = document.getElementById('msPartName').value.trim(); const cust = document.getElementById('msCustomer').value.trim(); const rute = document.getElementById('msKodeRouting').value;
+      if(!pNum || !pName || !cust) { alert("Lengkapi semua form!"); return; }
+      try {
+        const response = await fetch('/api/add_master_data', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ partNumber: pNum, partName: pName, customer: cust, kodeRouting: rute }) });
+        const result = await response.json(); alert(result.message);
+        if(result.status === 'success') { document.getElementById('msPartNumber').value = ''; document.getElementById('msPartName').value = ''; document.getElementById('msCustomer').value = ''; tutupFormMaster(); loadMasterData(); }
+      } catch(e) { alert("Terjadi kesalahan koneksi."); }
+    }
+
+    async function hapusMasterData(partNum) {
+      if(!confirm(`Yakin ingin menghapus Part: ${partNum}?`)) return;
+      try {
+        const response = await fetch('/api/delete_master_data', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ partNumber: partNum }) });
+        const result = await response.json(); if(result.status === 'success') { loadMasterData(); } else { alert(result.message); }
+      } catch(e) {}
+    }
+
+    function bukaFormPlan() { document.getElementById('planTableView').style.display = 'none'; document.getElementById('planFormView').style.display = 'block'; }
+    function tutupFormPlan() { document.getElementById('planFormView').style.display = 'none'; document.getElementById('planTableView').style.display = 'block'; }
+    function toggleEditModePlan() { const tabel = document.getElementById('tabelDataPlanUtama'); const btn = document.getElementById('btnToggleEditPlan'); if (tabel.classList.contains('edit-active')) { tabel.classList.remove('edit-active'); btn.classList.remove('btn-warning'); btn.classList.add('btn-outline-warning'); btn.innerHTML = '<i class="fa-solid fa-pen-to-square"></i> Mode Edit'; } else { tabel.classList.add('edit-active'); btn.classList.remove('btn-outline-warning'); btn.classList.add('btn-warning'); btn.innerHTML = '<i class="fa-solid fa-lock-open"></i> Kunci Edit'; } }
+
+    async function cariPartPlan() {
+      const partNum = document.getElementById('planPartNumber').value.trim();
+      if(!partNum) return;
+      const response = await fetch('/api/cek_master_data', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ partNum: partNum }) });
+      const hasil = await response.json();
+      if (hasil) { document.getElementById('planPartName').value = hasil.partName; document.getElementById('planCustomer').value = hasil.customer; } 
+      else { alert("Part tidak terdaftar di Master Data!"); document.getElementById('planPartName').value = ""; }
+    }
+
+    async function loadPlanData() {
+      const tbody = document.getElementById('tabelPlanData'); tbody.innerHTML = '<tr><td colspan="7">Memuat data...</td></tr>';
+      document.getElementById('planTanggal').valueAsDate = new Date();
+      try {
+        const res = await fetch('/api/get_plan'); const data = await res.json(); tbody.innerHTML = '';
+        if(data.length === 0) { tbody.innerHTML = '<tr><td colspan="7">Belum ada jadwal.</td></tr>'; return; }
+        data.forEach(item => { 
+          let statusHtml = "";
+          if (item.balance <= 0) { statusHtml = `<span class="badge bg-success">Tercapai</span>`; } 
+          else { statusHtml = `<span class="badge bg-danger">Kurang ${item.balance}</span>`; }
+          tbody.innerHTML += `<tr><td style="font-size: 9px;">${item.tanggal}</td><td style="font-size: 9px;">${item.customer}</td><td style="font-size: 10px;">${item.partName}</td><td class="fw-bold">${item.qtyPlan}</td><td class="fw-bold text-primary">${item.qtyActual}</td><td>${statusHtml}</td><td class="edit-mode-col"><button class="btn btn-sm btn-danger py-0 px-2" onclick="hapusPlan(${item.id})"><i class="fa-solid fa-xmark"></i></button></td></tr>`; 
+        });
+      } catch(e) { tbody.innerHTML = '<tr><td colspan="7">Gagal memuat.</td></tr>'; }
+    }
+
+    async function simpanPlan() {
+      const tgl = document.getElementById('planTanggal').value; const pNum = document.getElementById('planPartNumber').value.trim(); const pName = document.getElementById('planPartName').value.trim(); const cust = document.getElementById('planCustomer').value; const qty = parseFloat(document.getElementById('planQty').value);
+      if(!tgl || !pNum || !pName || isNaN(qty) || qty <= 0) { alert("Lengkapi Form dengan benar!"); return; }
+      try {
+        const response = await fetch('/api/add_plan', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tanggal: tgl, partNumber: pNum, partName: pName, customer: cust, qtyPlan: qty }) });
+        const result = await response.json(); alert(result.message);
+        if(result.status === 'success') { document.getElementById('planPartNumber').value = ''; document.getElementById('planPartName').value = ''; document.getElementById('planQty').value = ''; tutupFormPlan(); loadPlanData(); }
+      } catch(e) { alert("Terjadi kesalahan."); }
+    }
+
+    async function hapusPlan(id) {
+      if(!confirm(`Hapus jadwal ini?`)) return;
+      try {
+        const response = await fetch('/api/delete_plan', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: id }) });
+        const result = await response.json(); if(result.status === 'success') { loadPlanData(); }
+      } catch(e) {}
+    }
+
+    async function cariPartGenesis() {
+      const partNum = document.getElementById('partNumberGenesis').value.trim(); const statusLabel = document.getElementById('statusPartGenesis');
+      if(!partNum) return;
+      const response = await fetch('/api/cek_master_data', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ partNum: partNum }) });
+      const hasil = await response.json();
+      if (hasil) { document.getElementById('partNameGenesis').value = hasil.partName; document.getElementById('customerGenesis').value = hasil.customer; statusLabel.innerText = "✅ Part ditemukan!"; statusLabel.style.color = "#10b981"; } 
+      else { document.getElementById('partNameGenesis').value = ""; document.getElementById('customerGenesis').value = ""; statusLabel.innerText = "❌ Part tidak terdaftar di Master Data!"; statusLabel.style.color = "#ef4444"; }
+    }
+
+    async function cekLotWIP() {
+      const noLot = document.getElementById('wipNoLot').value.trim(); const statusLabel = document.getElementById('wipStatus');
+      document.getElementById('displayPartName').value = ""; document.getElementById('sisaWip').value = "";
+      if(!noLot) return; statusLabel.innerText = "Mengecek Lot WIP..."; statusLabel.style.color = "#d97706";
+      try {
+        const response = await fetch('/api/cek_lot', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ noLot: noLot }) }); 
+        const hasil = await response.json();
+        if (hasil && hasil.error) {
+          statusLabel.innerText = hasil.message.replace(/\n/g, ' '); statusLabel.style.color = "#ef4444"; 
+          document.getElementById('wipNoLot').value = ''; alert(hasil.message);
+        } else if (hasil) { 
+          document.getElementById('hiddenNoPalet').value = hasil.noPalet; document.getElementById('hiddenPartNum').value = hasil.partNumber; 
+          document.getElementById('hiddenCustomer').value = hasil.customer; document.getElementById('hiddenPartName').value = hasil.partName; 
+          document.getElementById('hiddenStatusLama').value = hasil.statusBarang; document.getElementById('displayPartName').value = hasil.partName; document.getElementById('sisaWip').value = hasil.currentQty; 
+          statusLabel.innerText = "✅ Lot WIP Ditemukan & Sesuai Antrean FIFO!"; statusLabel.style.color = "#10b981"; document.getElementById('fgNoLot').focus(); 
+        }
+      } catch (err) {}
+    }
+
+    function tambahProses() {
+      const p1 = document.getElementById('namaPetugas').value.trim(); const p2 = document.getElementById('namaPetugas2').value.trim(); const petugasGabungan = p2 ? `${p1} & ${p2}` : p1;
+      const fgLot = document.getElementById('fgNoLot').value.trim(); const qtyOk = parseFloat(document.getElementById('qtyOK').value); let qtyNg = parseFloat(document.getElementById('qtyNG').value); if(isNaN(qtyNg)) qtyNg = 0;
+      let pNum, pName, cust, palet, wipLot, statLama, sisa;
+      if (GENESIS_POS.includes(CURRENT_POS)) { pNum = document.getElementById('partNumberGenesis').value; pName = document.getElementById('partNameGenesis').value; cust = document.getElementById('customerGenesis').value; palet = document.getElementById('noPaletGenesis').value || "-"; wipLot = ""; statLama = ""; } 
+      else { pNum = document.getElementById('hiddenPartNum').value; pName = document.getElementById('hiddenPartName').value; cust = document.getElementById('hiddenCustomer').value; palet = document.getElementById('hiddenNoPalet').value || "-"; wipLot = document.getElementById('wipNoLot').value; statLama = document.getElementById('hiddenStatusLama').value; sisa = parseFloat(document.getElementById('sisaWip').value); }
+
+      if(!p1 || !pName || !fgLot || isNaN(qtyOk) || qtyOk <= 0 || (!GENESIS_POS.includes(CURRENT_POS) && !wipLot)) { alert("Data form tidak valid atau belum lengkap!"); return; }
+      if(!GENESIS_POS.includes(CURRENT_POS) && (qtyOk + qtyNg) > sisa) { alert(`Gagal! Total yang diproses (${qtyOk + qtyNg}) melebihi sisa WIP (${sisa}).`); return; }
+
+      const seq = getDailySequence();
+      keranjangProses.push({ posKerja: CURRENT_POS, partNumber: pNum, partName: pName, customer: cust, noPalet: palet, wipNoLot: wipLot, fgNoLot: fgLot, qtyOK: qtyOk, qtyNG: qtyNg, namaPetugas: petugasGabungan, statusWipLama: statLama, sequenceTag: seq });
+      perbaruiLayarProses(); document.getElementById('fgNoLot').value = ''; document.getElementById('qtyOK').value = ''; document.getElementById('qtyNG').value = '';
+      if(!GENESIS_POS.includes(CURRENT_POS)) { document.getElementById('wipNoLot').value = ''; document.getElementById('displayPartName').value = ''; document.getElementById('sisaWip').value = ''; document.getElementById('wipStatus').innerText = "Arahkan kamera ke QR Code Tag..."; document.getElementById('wipStatus').style.color = "#64748b"; }
+    }
+
+    function hapusBarisProses(index) { keranjangProses.splice(index, 1); perbaruiLayarProses(); }
+    function perbaruiLayarProses() {
+      const tbody = document.getElementById('daftarProses'); tbody.innerHTML = ''; 
+      keranjangProses.forEach((item, index) => { tbody.innerHTML += `<tr><td>${item.fgNoLot}</td><td class="text-success fw-bold">${item.qtyOK}</td><td><button class="btn btn-sm btn-primary py-0 px-2" onclick="cetakTagUniversal(${index})"><i class="fa-solid fa-print"></i></button></td><td><button class="btn btn-sm btn-danger py-0 px-2" onclick="hapusBarisProses(${index})"><i class="fa-solid fa-trash"></i></button></td></tr>`; });
+      document.getElementById('btnSubmitProses').disabled = (keranjangProses.length === 0);
+    }
+
+    function cetakTagUniversal(index) {
+      const item = keranjangProses[index]; const dateObj = new Date(); const tglPacking = dateObj.getDate() + '/' + (dateObj.getMonth() + 1) + '/' + dateObj.getFullYear();
+      document.getElementById('print-judul-atas').innerText = "KONTROL TAG " + CURRENT_POS; document.getElementById('print-seksi').innerText = "SEKSI " + CURRENT_POS; document.getElementById('print-judul-lot').innerText = "NO. TAG " + CURRENT_POS;
+      document.getElementById('print-customer').innerText = item.customer; document.getElementById('print-partname').innerText = item.partName; document.getElementById('print-partno').innerText = item.partNumber; document.getElementById('print-lot').innerText = item.fgNoLot; document.getElementById('print-tgl').innerText = tglPacking; document.getElementById('print-qty').innerText = item.qtyOK + " pcs."; document.getElementById('print-total').innerText = item.qtyOK + " pcs."; document.getElementById('print-petugas').innerText = item.namaPetugas; document.getElementById('print-tag-no').innerText = item.fgNoLot; 
+      let sequenceDisplay = item.sequenceTag; if (sequenceDisplay < 10) sequenceDisplay = "0" + sequenceDisplay; document.getElementById('print-sequence').innerText = sequenceDisplay;
+      const qrData = `${item.partNumber}|${item.customer}|${item.qtyOK}|${item.fgNoLot}`;
+      const qrContainer = document.getElementById('qrcode-container'); qrContainer.innerHTML = ""; new QRCode(qrContainer, { text: qrData, width: 80, height: 80, colorDark : "#000000", colorLight : "#ffffff", correctLevel : QRCode.CorrectLevel.M });
+      setTimeout(() => { window.print(); }, 500); 
+    }
+
+    async function kirimProses() {
+      const btn = document.getElementById('btnSubmitProses'); btn.disabled = true; btn.innerText = 'Memproses ke Server...';
+      try {
+        const response = await fetch('/api/proses_produksi', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(keranjangProses) }); 
+        const hasil = await response.json();
+        if(hasil.status === 'success') { document.getElementById('pesanProses').innerText = hasil.message; keranjangProses = []; perbaruiLayarProses(); btn.innerText = 'Kirim Transaksi ke Database'; setTimeout(() => document.getElementById('pesanProses').innerText = '', 4000); }
+      } catch (e) { btn.disabled = false; btn.innerText = 'Kirim Transaksi ke Database'; }
+    }
+
+    async function cekLotDatabase() { 
+      const noLot = document.getElementById('delivNoLot').value.trim(); const statusLabel = document.getElementById('delivStatus');
+      if(!noLot) return; 
+      try {
+        const response = await fetch('/api/cek_lot', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ noLot: noLot }) }); 
+        const hasil = await response.json(); 
+        if (hasil && hasil.error) { statusLabel.innerText = hasil.message.replace(/\n/g, ' '); statusLabel.style.color = "#ef4444"; document.getElementById('delivNoLot').value = ''; alert(hasil.message); } 
+        else if (hasil) { document.getElementById('delivNoPalet').value = hasil.noPalet; document.getElementById('delivPartNum').value = hasil.partNumber; document.getElementById('delivPartName').value = hasil.partName; document.getElementById('delivCustomer').value = hasil.customer; document.getElementById('delivSisaStok').value = hasil.currentQty; document.getElementById('delivQty').value = hasil.currentQty; statusLabel.innerText = "✅ Lot FG Ditemukan dan Sesuai Antrean!"; statusLabel.style.color = "#10b981"; } 
+      } catch(e) {} 
+    }
+    
+    function tambahDelivery() { 
+      const p1 = document.getElementById('delivPetugas').value.trim(); const p2 = document.getElementById('delivPetugas2').value.trim(); const petugasGabungan = p2 ? `${p1} & ${p2}` : p1;
+      const np = document.getElementById('delivNoPalet').value; const pn = document.getElementById('delivPartNum').value; const pname = document.getElementById('delivPartName').value; const c = document.getElementById('delivCustomer').value; const nl = document.getElementById('delivNoLot').value.trim(); const sisa = parseFloat(document.getElementById('delivSisaStok').value); const qtyOut = parseFloat(document.getElementById('delivQty').value); 
+      if(!p1 || isNaN(qtyOut) || qtyOut > sisa) return; 
+      keranjangDelivery.push({ namaPetugas: petugasGabungan, noPalet: np, partNumber: pn, partName: pname, customer: c, noLot: nl, qtyLot: -Math.abs(qtyOut), qtyNG: 0 }); 
+      perbaruiLayarDelivery(); document.getElementById('delivNoLot').value = ''; document.getElementById('delivPartName').value = ''; document.getElementById('delivSisaStok').value = ''; document.getElementById('delivQty').value = ''; document.getElementById('delivStatus').innerText = "Scan Lot untuk auto-fill sisa stok..."; document.getElementById('delivStatus').style.color = "#64748b";
+    }
+    
+    function hapusBarisDelivery(index) { keranjangDelivery.splice(index, 1); perbaruiLayarDelivery(); }
+    function perbaruiLayarDelivery() { const tbody = document.getElementById('daftarDelivery'); tbody.innerHTML = ''; keranjangDelivery.forEach((item, index) => { tbody.innerHTML += `<tr><td>${item.noLot}</td><td class="text-warning">${Math.abs(item.qtyLot)}</td><td><button class="btn btn-sm btn-danger py-0 px-2" onclick="hapusBarisDelivery(${index})">X</button></td></tr>`; }); document.getElementById('btnSubmitDeliv').disabled = (keranjangDelivery.length === 0); }
+    async function kirimDelivery() { await fetch('/api/delivery', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(keranjangDelivery) }); keranjangDelivery = []; perbaruiLayarDelivery(); document.getElementById('pesanDeliv').innerText = "Sukses"; setTimeout(() => document.getElementById('pesanDeliv').innerText = '', 2000); }
+    
+    function tampilkanDetailWIP(targetStatus) {
+      document.getElementById('modalWipTitle').innerHTML = `<i class="fa-solid fa-boxes-stacked"></i> Detail ${targetStatus}`;
+      const tbody = document.getElementById('tabelDetailWipBody'); tbody.innerHTML = '';
+      const filtered = globalActiveWips.filter(w => w.status === targetStatus);
+      if(filtered.length === 0) { tbody.innerHTML = `<tr><td colspan="4" class="text-center py-3 text-muted">Tidak ada part tertahan di pos ini.</td></tr>`; } 
+      else { filtered.forEach(w => { tbody.innerHTML += `<tr><td class="text-warning">${w.waktu}</td><td style="font-size:10px;">${w.part}</td><td class="text-primary">${w.lot}</td><td class="fw-bold">${w.qty}</td></tr>`; }); }
+      new bootstrap.Modal(document.getElementById('modalWip')).show();
+    }
+
+    function tampilkanDetailFG() {
+      const tbody = document.getElementById('tabelDetailFgBody'); tbody.innerHTML = '';
+      if(globalActiveFgs.length === 0) { tbody.innerHTML = `<tr><td colspan="5" class="text-center py-3 text-muted">Tidak ada stok Finish Goods saat ini.</td></tr>`; } 
+      else {
+        globalActiveFgs.forEach(w => {
+          let badgeHtml = w.status.includes('MACHINING') ? '<span class="badge bg-primary" style="font-size:8px;">MACHINING</span>' : '<span class="badge bg-success" style="font-size:8px;">CASTING</span>';
+          tbody.innerHTML += `<tr><td class="text-success">${w.waktu}</td><td style="font-size:10px;">${w.part}</td><td class="text-primary">${w.lot}</td><td>${badgeHtml}</td><td class="fw-bold">${w.qty}</td></tr>`;
+        });
+      }
+      new bootstrap.Modal(document.getElementById('modalFg')).show();
+    }
+
+    async function refreshDashboard() { 
+      const response = await fetch('/api/get_dashboard_data'); const data = await response.json(); 
+      globalActiveWips = data.activeWips || []; globalActiveFgs = data.activeFgs || []; 
+      document.getElementById('dashTotalPalet').innerText = data.totalPalet; document.getElementById('dashTotalLot').innerText = data.totalLot; 
+      document.getElementById('dashTotalWip').innerText = data.totalWIP; document.getElementById('dashTotalFg').innerText = data.totalFG; 
+      document.getElementById('dashTotalQty').innerText = data.totalWIP + data.totalFG; document.getElementById('dashTotalNG').innerText = data.totalNG; 
+      document.getElementById('dashWipBaritori').innerText = data.wipBaritori; document.getElementById('dashWipMachining').innerText = data.wipMachining;
+      document.getElementById('dashWipCED').innerText = data.wipPaintingCED; document.getElementById('dashWipDisk').innerText = data.wipPaintingDisk;
+      document.getElementById('dashWipGaikan').innerText = data.wipGaikanJikitan; document.getElementById('dashWipPacking').innerText = data.wipPackingCasting;
+
+      const fifoBody = document.getElementById('dashFifoBody'); fifoBody.innerHTML = ''; 
+      if(data.fifoQueue && data.fifoQueue.length > 0) { data.fifoQueue.forEach(row => { fifoBody.innerHTML += `<tr><td class="text-warning">${row[0]}</td><td style="font-size: 10px; color:#333;">${row[1]}</td><td>${row[2]}</td><td style="font-size: 9px; color:#64748b;">${row[5]}</td><td class="fw-bold text-dark">${row[3]}</td></tr>`; }); } else { fifoBody.innerHTML = `<tr><td colspan="5" class="text-muted py-3">Tidak ada antrean WIP.</td></tr>`; } 
+      
+      const tbody = document.getElementById('dashTableBody'); tbody.innerHTML = ''; 
+      data.lastRecords.forEach(row => { 
+        let badgeColor = "bg-secondary text-light"; if(row[4].includes("WIP")) badgeColor = "bg-warning text-dark"; if(row[4].includes("FINISHGOODS")) badgeColor = "bg-primary text-light"; if(row[4].includes("DELIVERED")) badgeColor = "bg-danger text-light"; 
+        let textNG = row[3] > 0 ? `<span class="text-danger fw-bold">${row[3]}</span>` : `<span style="color:#cbd5e1">-</span>`; let textQty = row[2] < 0 ? `<span class="text-danger fw-bold">OUT ${Math.abs(row[2])}</span>` : `<span class="text-success fw-bold">IN ${row[2]}</span>`; 
+        tbody.innerHTML += `<tr><td class="text-dark">${row[0]}</td><td style="font-size: 11px; color:#333">${row[1]}</td><td>${textQty}</td><td>${textNG}</td><td><span class="badge ${badgeColor}" style="font-size:8px;">${row[4]}</span></td></tr>`; 
+      }); 
+      
+      if (dashChart) dashChart.destroy(); const ctx = document.getElementById('customerChart').getContext('2d'); dashChart = new Chart(ctx, { type: 'doughnut', data: { labels: data.chartData.labels, datasets: [{ data: data.chartData.values, backgroundColor: ['#10b981', '#3b82f6', '#f59e0b', '#ef4444', '#8b5cf6'], borderWidth: 1 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { color: '#475569', padding: 20, font: {size: 11} } } } } }); 
+      
+      if (delivChartInstance) delivChartInstance.destroy();
+      const ctxDeliv = document.getElementById('deliveryChart').getContext('2d');
+      delivChartInstance = new Chart(ctxDeliv, {
+          data: {
+              labels: data.deliveryChart.labels,
+              datasets: [
+                  { type: 'line', label: 'Trend Actual', data: data.deliveryChart.actualData, borderColor: '#d97706', backgroundColor: '#d97706', borderWidth: 2, tension: 0.4, pointBackgroundColor: '#10b981' },
+                  { type: 'bar', label: 'Plan Target', data: data.deliveryChart.planData, backgroundColor: 'rgba(59, 130, 246, 0.8)', borderRadius: 4 },
+                  { type: 'bar', label: 'Actual Terkirim', data: data.deliveryChart.actualData, backgroundColor: 'rgba(16, 185, 129, 0.8)', borderRadius: 4 }
+              ]
+          },
+          options: {
+              responsive: true, maintainAspectRatio: false,
+              scales: {
+                  y: { beginAtZero: true, grid: { color: 'rgba(0,0,0,0.05)' }, ticks: { color: '#64748b', font: {size: 10} } },
+                  x: { grid: { display: false }, ticks: { color: '#64748b', font: {size: 10} } }
+              },
+              plugins: { legend: { labels: { color: '#475569', font: {size: 11} } } }
+          }
+      });
+    }
+  </script>
+</body>
+</html>
